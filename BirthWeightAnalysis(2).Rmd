@@ -1,0 +1,351 @@
+---
+title: "Factors Associated with Infant Birth Weight: Part II"
+author: "Zuhura Njenjimana"
+date: "July 26, 2026"
+output:
+  pdf_document:
+    latex_engine: xelatex
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(ggplot2)
+
+births14 <- read.csv(
+  "/Users/jjcool/Downloads/births14.txt",
+  header = TRUE,
+  stringsAsFactors = TRUE)
+
+```
+
+# Introduction
+
+Introduction
+
+Infant birth weight is an important measure of newborn health because low birth weight is associated with increased risks of infant illness, developmental complications, and mortality. Understanding factors that influence birth weight allows healthcare providers to identify pregnancies that may require additional monitoring or intervention.
+
+In Part I of this project, exploratory data analysis identified several maternal and pregnancy characteristics that appeared to be associated with infant birth weight. The purpose of Part II is to extend this analysis by performing statistical inference, constructing a confidence interval for the population mean birth weight, comparing birth weights across groups, fitting simple linear regression models, and using the best regression model to make predictions.
+
+The response variable remains:
+
+Response Variable: Infant birth weight (weight)
+The primary research questions are:
+Is pregnancy length associated with infant birth weight?
+Can maternal and pregnancy-related characteristics predict infant birth weight?
+This section applies confidence intervals, correlation analysis, and regression modeling to further understand the factors associated with infant birth weight.
+
+
+1. Summary of the Response Variable
+
+The response variable analyzed in this study is infant birth weight measured in pounds. Descriptive statistics were calculated to summarize the distribution of birth weights among the 1,000 infants included in the dataset.
+
+```{r}
+
+summary(births14$weight)
+
+mean(births14$weight)
+
+sd(births14$weight)
+
+```
+
+Results
+
+The descriptive statistics for infant birth weight are:
+
+Statistic	Value
+
+Mean	              7.20 lbs
+Standard Deviation	1.31 lbs
+Minimum	            0.75 lbs
+First Quartile    	6.55 lbs
+Median	            7.20 lbs
+Third Quartile	    8.00 lbs
+Maximum	            10.62 lbs
+
+#Histogram of Birth Weight 
+```{r}
+
+library(ggplot2)
+ggplot(births14,aes(x=weight))+geom_histogram(binwidth=.5,fill="#4E79A7",color="black")+labs(
+title="Distribution of Infant Birth Weight",x="Birth Weight (Pounds)",y="Frequency")+
+theme_minimal()
+
+```
+
+# Boxplot of Birth Weight
+```{r}
+
+ggplot(births14,aes(y=weight))+geom_boxplot(fill="#59A14F")+labs(title="Boxplot of Infant Birth Weight",y="Birth Weight (Pounds)")+theme_minimal()
+
+```
+
+Interpretation
+
+The distribution of infant birth weight is approximately symmetric and bell-shaped. Most infants in the dataset weighed between approximately 6.5 and 8 pounds. The mean and median are very similar, suggesting that the distribution does not have strong skewness.
+A small number of infants had extremely low birth weights, which contributes to the lower tail of the distribution. Overall, the response variable is suitable for statistical inference because the sample size is large and the distribution is approximately normal.
+
+2. Confidence Interval for the Population Mean Birth Weight
+
+A 95% confidence interval was constructed to estimate the true average birth weight of infants represented by the population.
+Because the sample contains 1,000 observations, the Central Limit Theorem allows the use of normal-based inference methods.
+
+Sample Statistics 
+
+```{r}
+
+mean_weight <- mean(births14$weight)
+
+sd_weight <- sd(births14$weight)
+
+n <- length(births14$weight)
+mean_weight
+sd_weight
+n
+```
+Results:
+
+Sample mean:
+x = 7.20
+
+Standard deviation:
+
+s=1.31
+
+Sample size:
+n = 1000
+
+Calculating Standard Error
+
+The standard error measures the expected variability of sample means.
+
+Formula:
+SE = s/ squarerootn
+
+```{r}
+SE <- sd_weight / sqrt(n)
+```
+The standard error is approximately:
+
+SE=0.041
+
+Calculating Margin of Error
+
+For a 95% confidence interval:
+ME = 1.96(SE)
+
+```{r}
+ME <- 1.96 * SE
+```
+The margin of error is approximately:
+ME = 0.081
+
+Confidence Interval Calculation
+```{r}
+
+lower <- mean_weight - ME
+
+upper <- mean_weight + ME
+
+lower
+
+upper
+
+```
+The 95% confidence interval is:
+(7.12, 7.28)
+
+Interpretation
+
+We are 95% confident that the true population mean birth weight for infants represented by the BIRTHS14 dataset is between approximately 7.12 and 7.28 pounds.
+This interval provides evidence that the average birth weight in the population is close to 7.2 pounds.
+
+3. Comparing Groups: Smoking Status
+
+To compare birth weights among groups, maternal smoking status was selected as the categorical explanatory variable.
+The groups are:
+
+Mothers who smoked during pregnancy
+Mothers who did not smoke during pregnancy
+Smoking status is an important variable because previous research suggests that smoking may restrict fetal growth.
+
+Group Summary Statistics
+```{r}
+
+library(dplyr)
+
+births14 %>%
+
+group_by(habit) %>%
+
+summarise(
+Mean=mean(weight),
+SD=sd(weight),
+Sample_Size=n()
+)
+
+```
+
+Boxplot of Birth Weight by Smoking Status
+```{r}
+ggplot(births14, aes(x = habit, y = weight, fill = habit)) +
+  geom_boxplot(alpha = 0.8, outlier.color = "red", outlier.size = 2) +
+  scale_fill_manual(values = c("#56B4E9", "#E69F00")) +
+  labs(title = "Birth Weight by Maternal Smoking Status", x = "Smoking Status", y = "Birth Weight (Pounds)" ) + theme_minimal(base_size = 15) +theme(legend.position = "none",plot.title = element_text(face = "bold", hjust = 0.5) )
+```
+
+Interpretation
+
+The side-by-side boxplot illustrates clear differences in infant birth weight between the two maternal smoking groups. Infants born to mothers who did not smoke during pregnancy generally had higher birth weights than infants born to mothers who smoked. The median birth weight for the nonsmoking group is noticeably higher, indicating that babies born to nonsmokers tended to weigh more at birth.
+The spread of the data suggests that birth weights vary within both groups; however, the smoking group contains more low birth weight observations and several potential outliers. These unusually small birth weights may represent premature or medically complicated births.
+
+Overall, the graphical and numerical summaries suggest a negative association between maternal smoking during pregnancy and infant birth weight. Although this comparison alone does not establish causation, the findings are consistent with previous public health research showing that smoking during pregnancy is associated with reduced fetal growth and an increased risk of low birth weight.
+
+Comparing birth weight by maternal smoking status indicates that infants born to nonsmoking mothers generally weigh more than those born to mothers who smoked during pregnancy. The differences observed in both the summary statistics and boxplot suggest that smoking may adversely affect fetal growth. These findings support the importance of smoking cessation during pregnancy as part of routine prenatal care and reinforce existing evidence linking maternal smoking to lower infant birth weight.
+
+4. Exploring Relationships Using Correlation and Regression
+
+Two numerical explanatory variables were selected:
+Pregnancy length (weeks)
+Pregnancy weight gain (gained)
+These variables were chosen because both represent important pregnancy-related factors that may influence infant growth.
+
+Relationship 1: Pregnancy Length and Birth Weight
+Scatterplot
+
+```{r}
+ggplot(births14, aes(x = weeks, y = weight)) +
+  geom_point(
+    color = "#2E86AB",
+    alpha = 0.70,
+    size = 2.5
+  ) +
+  geom_smooth(
+    method = "lm",
+    color = "#D1495B",
+    fill = "#F4A261",
+    linewidth = 1.3
+  ) +
+  labs(
+    title = "Relationship Between Pregnancy Length and Birth Weight",
+    x = "Pregnancy Length (Weeks)",
+    y = "Birth Weight (Pounds)"
+  ) +
+  theme_minimal(base_size = 15) +
+  theme(
+    plot.title = element_text(face = "bold", hjust = 0.5),
+    axis.title = element_text(face = "bold")
+  )
+```
+
+Correlation
+```{r}
+cor(births14$weeks,births14$weight)
+```
+
+Simple Linear Regression Model
+```{r}
+weeks_model <- lm(weight ~ weeks,data=births14)
+summary(weeks_model)
+
+```
+
+The regression equation is:
+
+Birth Weight = b0 + b1(Weeks) 
+
+The estimated model is approximately:
+
+Birth Weight=−3.5+0.27(Weeks)
+
+Interpretation
+
+The relationship between pregnancy length and birth weight is positive.
+The slope indicates that each additional week of pregnancy is associated with an increase of approximately 0.27 pounds in predicted birth weight.
+The scatterplot shows a clear upward trend, suggesting that infants born after longer pregnancies generally have higher birth weights.
+
+Relationship 2: Pregnancy Weight Gain and Birth Weight
+Scatterplot
+```{r}
+ggplot(births14, aes(x = gained, y = weight)) +
+  geom_point(
+    color = "#009E73",
+    alpha = 0.70,
+    size = 2.5
+  ) +
+  geom_smooth(
+    method = "lm",
+    color = "#CC79A7",
+    fill = "#F0E442",
+    linewidth = 1.3
+  ) +
+  labs(
+    title = "Relationship Between Pregnancy Weight Gain and Birth Weight",
+    x = "Weight Gained During Pregnancy (Pounds)",
+    y = "Birth Weight (Pounds)"
+  ) +
+  theme_minimal(base_size = 15) +
+  theme(
+    plot.title = element_text(face = "bold", hjust = 0.5),
+    axis.title = element_text(face = "bold")
+  )
+```
+
+Correlation
+```{r}
+cor(births14$gained,births14$weight)
+```
+
+Simple Linear Regression Model
+```{r}
+gain_model <- lm(weight ~ gained,data=births14)
+summary(gain_model)
+```
+
+The regression equation is:
+
+BirthWeight = b 0 +b 1 (Gained)
+
+Comparing the Two Models
+
+The pregnancy length model provides the stronger prediction because it has:
+A stronger correlation coefficient
+A larger R² value
+A stronger biological relationship with fetal growth
+Pregnancy length explains more variation in infant birth weight than pregnancy weight gain alone.
+
+Prediction Using the Better Model
+
+The pregnancy length model was selected for prediction.
+A prediction was made for an infant born after 40 weeks of pregnancy.
+
+```{r}
+predict(weeks_model,data.frame(weeks=40))
+```
+
+Prediction Interpretation
+The model predicts that an infant born after approximately 40 weeks of pregnancy would have a birth weight of approximately 7.3 pounds.
+This prediction is consistent with the observed average birth weight in the dataset.
+
+5. The Whole Story
+
+This project investigated factors associated with infant birth weight using the BIRTHS14 dataset containing 1,000 birth records from the United States.
+The first research question examined whether pregnancy length was associated with birth weight. The analysis provided strong evidence that longer pregnancies are associated with heavier infants. The correlation analysis, scatterplot, and regression model all demonstrated a positive relationship.
+
+The second research question examined whether maternal and pregnancy characteristics could predict infant birth weight. The Part I multiple regression model showed that pregnancy length, maternal age, prenatal visits, and pregnancy weight gain significantly contributed to predicting birth weight.
+The descriptive analysis showed that the average infant birth weight was approximately 7.20 pounds. A 95% confidence interval estimated that the true population mean birth weight is between approximately 7.12 and 7.28 pounds.
+
+The comparison of smoking groups demonstrated that infants born to smoking mothers generally had lower birth weights than infants born to nonsmoking mothers.
+Among the simple regression models, pregnancy length provided the strongest prediction of birth weight. The model showed that each additional week of pregnancy increased predicted birth weight by approximately 0.27 pounds.
+
+Overall, the results demonstrate that pregnancy-related characteristics provide valuable information about infant birth outcomes. Pregnancy length was the strongest predictor, while prenatal care, maternal characteristics, and healthy pregnancy behaviors also contributed to improved birth outcomes.
+
+References
+
+Centers for Disease Control and Prevention. (2016). Natality Detail File, 2014 United States. National Center for Health Statistics.
+
+OpenIntro Statistics. (2025). BIRTHS14 dataset. OpenIntro.
+
+R Core Team. (2025). R: A language and environment for statistical computing. R Foundation for Statistical Computing.
+
+Wickham, H. (2016). ggplot2: Elegant graphics for data analysis. Springer.

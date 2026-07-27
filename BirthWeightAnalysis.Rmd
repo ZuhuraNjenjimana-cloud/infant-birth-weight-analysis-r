@@ -1,0 +1,488 @@
+---
+title: "Factors Associated with Infant Birth Weight"
+author: "Zuhura Njenjimana"
+date: "July 26, 2026"
+output:
+  pdf_document:
+    latex_engine: xelatex
+---
+
+Introduction
+
+Infant birth weight is one of the most important indicators of newborn health and overall pregnancy outcomes. Babies born with extremely low birth weights are at a greater risk of experiencing developmental complications, health problems during infancy, and long-term medical issues. Understanding the factors that influence birth weight can help healthcare providers identify pregnancies that may require additional monitoring and intervention.
+
+The BIRTHS14 dataset contains information on 1,000 randomly selected births recorded in the United States during 2014. The dataset includes maternal characteristics, pregnancy information, and newborn characteristics that can be used to investigate factors associated with birth weight. Variables include maternal age, paternal age, pregnancy length, prenatal visits, pregnancy weight gain, smoking status, marital status, premature birth status, baby's sex, and birth weight.
+
+The purpose of this project is to examine relationships between pregnancy characteristics and infant birth weight using exploratory data analysis and multiple linear regression. In addition to identifying significant predictors of birth weight, this study develops a predictive model that estimates infant birth weight based on maternal and pregnancy-related variables.
+
+Research Questions
+
+Research Question 1
+
+Is pregnancy length associated with infant birth weight?
+
+Null Hypothesis (H₀)
+There is no statistically significant relationship between pregnancy length and infant birth weight.
+
+Alternative Hypothesis (H₁)
+Longer pregnancies are associated with higher infant birth weight.
+
+Research Question 2
+
+Can maternal and pregnancy characteristics predict infant birth weight?
+
+Null Hypothesis (H₀)
+Mother's age, pregnancy length, prenatal visits, and pregnancy weight gain do not significantly predict infant birth weight.
+
+Alternative Hypothesis (H₁)
+Mother's age, pregnancy length, prenatal visits, and pregnancy weight gain significantly predict infant birth weight.
+
+Dataset Description
+
+The BIRTHS14 dataset contains 1,000 observations and 13 variables collected from birth records in the United States.
+
+The variables included in this analysis are
+
+Variable	Description
+weight	  Baby birth weight (lbs)
+weeks	    Length of pregnancy
+mage	    Mother's age
+fage	    Father's age
+visits	  Prenatal visits
+gained	  Weight gained during pregnancy
+premie	  Premature birth indicator
+habit	    Mother smoking status
+sex	      Baby sex
+marital	  Marital status
+mature	  Mother maturity classification
+lowbirthweight	Low birth weight classification
+whitemom	Mother's race classification
+
+The response variable for this analysis is baby birth weight (weight).
+The explanatory variables include pregnancy length, maternal age, prenatal visits, and pregnancy weight gain.
+
+
+# Import Data
+
+```{r}
+births14 <- read.delim("/Users/jjcool/Downloads/births14.txt")
+```
+# View the first six observations
+```{r}
+head(births14)
+```
+# Display structure
+```{r}
+str(births14)
+```
+# Missing Values
+```{r}
+anyNA(births14)
+
+table(is.na(births14))
+
+colSums(is.na(births14))
+```
+
+Interpretation
+
+The dataset contains no missing values. Therefore, no observations were removed and no imputation methods were required before analysis. This ensures that all 1,000 observations can be used throughout the project.
+
+
+# Summary Statistics
+
+```{r}
+summary(births14)
+
+summary(births14$weight)
+
+sd(births14$weight)
+
+```
+Interpretation
+
+The average birth weight is approximately 7.20 pounds, with a standard deviation of approximately 1.31 pounds. Birth weights range from 0.75 pounds to 10.62 pounds, indicating substantial variation among newborns. The middle 50% of observations fall between 6.55 and 8.00 pounds, suggesting that most infants were born within a healthy weight range.
+
+
+# Histogram of Birth Weight
+
+
+```{r}
+# Import births14 data correctly (comma-separated file)
+births14 <- read.csv(
+  "/Users/jjcool/Downloads/births14.txt",
+  header = TRUE,
+  stringsAsFactors = TRUE
+)
+
+# Check that columns imported correctly
+names(births14)
+
+# Check first rows
+head(births14)
+
+# Load ggplot2
+library(ggplot2)
+
+# Histogram of Infant Birth Weight
+ggplot(births14,
+       aes(x = weight)) +
+  geom_histogram(
+    binwidth = 0.5,
+    fill = "#4E79A7",
+    color = "black",
+    alpha = 0.9
+  ) +
+  labs(
+    title = "Distribution of Infant Birth Weight",
+    x = "Birth Weight (Pounds)",
+    y = "Frequency"
+  ) +
+  theme_minimal(base_size = 15)
+```
+
+Interpretation
+
+The histogram shows that birth weight is approximately bell-shaped with most babies weighing between 6 and 8 pounds. Very low birth weights are uncommon, while extremely heavy newborns occur infrequently.
+
+Histogram of Pregnancy length
+
+```{r}
+ggplot(births14,
+       aes(x = weeks)) +geom_histogram(binwidth=1,fill="#59A14F",color="black")+
+labs(title="Distribution of Pregnancy Length",x="Weeks Pregnant",y="Frequency")+
+theme_minimal(base_size=15)
+```
+
+Interpretation
+
+Most pregnancies lasted between 37 and 40 weeks, which is consistent with full-term pregnancies. Only a small number of births occurred substantially earlier, indicating relatively few premature deliveries.
+
+Histogram of Mothers Age 
+```{r}
+ggplot(births14,aes(x=mage))+geom_histogram(binwidth=2,fill="#E15759",color="black")+
+labs(title="Distribution of Mother's Age",x="Mother's Age",y="Frequency")+
+
+theme_minimal(base_size=15)
+```
+
+Interpretation
+
+The majority of mothers were between 20 and 35 years old, with relatively few teenage mothers or mothers older than 40 years.
+
+Density plot of Birth Weight
+```{r}
+ggplot(births14,aes(x=weight))+geom_density(fill="#76B7B2",color="black",alpha=.7)+
+labs(title="Density Plot of Birth Weight",x="Birth Weight",y="Density")+
+
+theme_minimal(base_size=15)
+```
+
+Interpretation
+
+The density plot confirms that birth weight follows an approximately normal distribution with only slight skewness. Because the response variable is reasonably symmetric, multiple linear regression is an appropriate modeling technique for predicting birth weight.
+
+Relationship Between Pregnancy Length and Birth Weight
+
+The first research question examines whether pregnancy length is associated with infant birth weight. A scatterplot with a fitted regression line is used to visualize this relationship.
+
+
+
+# Scatterplot: Pregnancy Length vs Birth Weight
+
+
+```{r}
+library(ggplot2)
+
+ggplot(births14,
+       aes(x = weeks, y = weight)) +
+  geom_point(
+    color = "#2E86AB",
+    alpha = 0.75,
+    size = 2.5
+  ) +
+  geom_smooth(
+    method = "lm",
+    color = "#D1495B",
+    fill = "#F4A261",
+    linewidth = 1.2
+  ) +
+  labs(
+    title = "Relationship Between Pregnancy Length and Birth Weight",
+    x = "Pregnancy Length (Weeks)",
+    y = "Birth Weight (lbs)"
+  ) +
+  theme_minimal(base_size = 15)
+```
+
+Interpretation
+
+The scatterplot demonstrates a clear positive relationship between pregnancy length and infant birth weight. As the number of weeks of pregnancy increases, birth weight generally increases as well. Although some variability exists, the regression line indicates a positive linear trend, suggesting that infants born closer to full term tend to weigh more than infants born prematurely.
+
+# Mother's Age vs Birth Weight
+
+
+```{r}
+ggplot(births14,aes(x = mage, y = weight)) +geom_point(color = "#009E73",alpha = .70,  size = 2) +
+geom_smooth(method = "lm",color = "#CC79A7", fill = "#F0E442") +
+labs( title = "Mother's Age and Infant Birth Weight", x = "Mother's Age", y = "Birth Weight (lbs)") +
+
+theme_minimal(base_size = 15)
+```
+Interpretation
+
+The relationship between maternal age and infant birth weight appears to be positive but relatively weak. Older mothers tend to have slightly heavier babies on average, although there is substantial variability among observations. This suggests that maternal age may contribute to birth weight but is unlikely to be the strongest predictor.
+
+Birth weight by smoking status 
+
+
+# Boxplot
+
+```{r}
+ggplot(births14,
+       aes(x = habit, y = weight, fill = habit)) +geom_boxplot(alpha = .85,outlier.color = "red") +
+scale_fill_manual(values = c("#56B4E9", "#E69F00")) +
+
+labs( title = "Birth Weight by Mother's Smoking Status", x = "Smoking Status", y = "Birth Weight (lbs)") +
+theme_minimal(base_size = 15) +
+
+theme(legend.position = "none")
+```
+
+Interpretation
+
+The boxplot indicates that babies born to mothers who smoked during pregnancy generally had lower birth weights than babies born to nonsmoking mothers. The median birth weight for nonsmokers appears higher, supporting existing research that smoking during pregnancy is associated with reduced fetal growth.
+
+
+# Correlation Analysis
+
+
+```{r}
+cor.test(
+  births14$weeks,
+  births14$weight)
+
+```
+Interpretation
+
+The correlation coefficient measures the strength and direction of the relationship between pregnancy length and birth weight.
+A positive correlation indicates that longer pregnancies are associated with higher birth weights. If the p-value is less than 0.05, the relationship is considered statistically significant, providing evidence against the null hypothesis.
+
+Predictive Modeling
+
+Multiple Linear Regression
+
+To answer the second research question, a multiple linear regression model is developed.
+
+The response variable is:
+Birth weight (weight)
+
+The predictor variables include:
+Mother's age (mage)
+Pregnancy length (weeks)
+Prenatal visits (visits)
+Pregnancy weight gained (gained)
+
+Linear regression is appropriate because the response variable is continuous and the objective is to determine how multiple predictors influence infant birth weight simultaneously.
+
+
+# Multiple Linear Regression
+
+```{r}
+
+birth_model <- lm( weight ~ mage +  weeks +  visits +  gained, data = births14)
+summary(birth_model)
+```
+
+Model Results
+
+The regression output indicates that the overall model is statistically significant.
+According to the regression summary:
+F(4,995) = 119.6
+p < 2.2 × 10⁻¹⁶
+R² = 0.3246
+Adjusted R² = 0.3219
+This means the model explains approximately 32.5% of the variability in infant birth weight, indicating that the selected maternal and pregnancy characteristics provide meaningful predictive information.
+
+Regression Coefficients
+
+Predictor	Estimate	p-value	Interpretation
+
+Mother's Age	0.0159	0.0076	Older mothers tend to have slightly heavier babies.
+Pregnancy Length	0.2722	<0.001	Each additional week of pregnancy increases birth weight by about 0.27 pounds, holding other variables constant.
+Prenatal Visits	0.0199	0.0173	More prenatal visits are associated with slightly higher birth weight.
+Weight Gained	0.0102	<0.001	Greater pregnancy weight gain is associated with increased birth weight.
+
+Interpretation of the Model
+
+Pregnancy length is the strongest predictor of infant birth weight in the model. Holding all other variables constant, each additional week of pregnancy is associated with an increase of approximately 0.27 pounds in birth weight.
+Maternal age also has a statistically significant positive effect. Although the estimated increase per year is relatively small (approximately 0.016 pounds), the effect remains significant after controlling for the other predictors.
+Prenatal visits and maternal pregnancy weight gain are also positively associated with birth weight, suggesting that increased prenatal care and healthy pregnancy weight gain contribute to improved birth outcomes.
+Despite these significant findings, the model explains only about one-third of the variability in birth weight. Therefore, additional factors such as genetics, maternal health conditions, nutrition, smoking behavior, and socioeconomic characteristics likely influence infant birth weight but are not included in this model.
+
+
+# Residual Plot
+
+
+```{r}
+plot( birth_model, which = 1, col = "#0072B2", pch = 19)
+```
+Interpretation
+
+The residual plot is examined to assess the assumption of constant variance (homoscedasticity). A random scatter of points around zero suggests that the variance of the residuals remains relatively constant across fitted values.
+
+
+# Normality of Residuals
+
+
+```{r}
+plot(birth_model, which = 2, col = "#D55E00", pch = 19)
+```
+Interpretation
+
+The Normal Q-Q plot is used to determine whether the residuals follow an approximately normal distribution. If the points closely follow the reference line, the normality assumption is considered reasonable for the regression model.
+
+Methodology
+
+Research Design
+
+This project uses a quantitative observational research design to examine factors associated with infant birth weight. Because the data were collected from existing birth records rather than through an experiment, this study identifies statistical relationships rather than cause-and-effect conclusions.
+The analysis combines exploratory data analysis with predictive modeling. Exploratory data analysis summarizes the characteristics of the dataset and identifies trends, while multiple linear regression evaluates whether maternal and pregnancy-related characteristics significantly predict infant birth weight.
+
+Choice of Statistical Model
+
+A multiple linear regression model was selected because the response variable, birth weight, is continuous and measured in pounds.
+The regression model estimates the relationship between birth weight and several predictor variables while controlling for the effects of the remaining variables.
+The regression equation is
+Birth Weight = β0 + β1(Mother’s Age ) + β2(Pregnancy Length) + β3 (Prenatal Visits) + β4 (Pregnancy Weight Gain) + εBirth Weight = β0​	  +β 1​ 	(Mother’s Ag e ) +β 2​ (Pregnancy Length) + β3 ​	 (Prenatal Visits) +β 4​ 	(Pregnancy Weight Gain) + εwhere :β0β 0​	 represents the intercept.β1β 1​	  –β4β  4 ​	represent the estimated effect of each predictor.εε represents random error. This approach allows multiple predictors to be evaluated simultaneously and provides estimates of each variable's unique contribution to infant birth weight. 
+
+Advantages of Multiple Linear Regression
+
+Multiple linear regression provides several advantages for this analysis.
+
+First, it is appropriate because birth weight is a continuous numerical variable.
+Second, regression coefficients are easy to interpret and explain how each predictor influences birth weight while holding the remaining variables constant.
+Third, regression allows several maternal and pregnancy-related characteristics to be evaluated within a single model, making it possible to identify the strongest predictors.Finally, the model provides useful measures of predictive performance, including the F statistic, p-values, and R² value, which help determine how well the selected variables explain variation in birth weight. 
+
+Limitations of the Model
+
+Although multiple linear regression is an appropriate modeling technique, several limitations should be considered.
+The model assumes that relationships between predictors and birth weight are linear. If nonlinear relationships exist, the regression model may underestimate or overestimate the true effects.
+
+The analysis also assumes independent observations, normally distributed residuals, and constant variance across predicted values.
+In addition, only four predictor variables were included in the final model. Other factors such as maternal nutrition, genetics, medical history, alcohol use, smoking intensity, socioeconomic status, and prenatal complications may also influence infant birth weight.
+Because these variables were unavailable or excluded, the model does not explain all variation in birth weight.
+
+Research Question 1 Results
+Is pregnancy length associated with infant birth weight?
+
+The exploratory analysis strongly suggests a positive relationship between pregnancy length and birth weight.
+Both the scatterplot and the regression model demonstrate that infants born after longer pregnancies generally weigh more than infants born prematurely.
+The regression coefficient indicates that each additional week of pregnancy increases predicted birth weight by approximately 0.27 pounds, after accounting for the other variables in the model.
+
+Since the predictor is statistically significant (p < 0.001), the null hypothesis is rejected.
+Decision
+Reject the null hypothesis
+There is sufficient statistical evidence to conclude that pregnancy length is positively associated with infant birth weight.
+
+Research Question 2 Results
+
+Can maternal and pregnancy characteristics predict infant birth weight?
+
+The multiple linear regression model demonstrates that maternal age, pregnancy length, prenatal visits, and pregnancy weight gain all contribute significantly to predicting birth weight.
+The overall regression model was statistically significant
+F(4,995) = 119.6
+p < 2.2 × 10⁻¹⁶
+
+The model explained approximately 32.46% of the variation in infant birth weight.
+Although the remaining variation is explained by factors not included in the model, the selected predictors provide meaningful predictive information.
+
+Decision
+Reject the null hypothesis
+Maternal and pregnancy-related characteristics significantly improve prediction of infant birth weight.
+
+Discussion
+
+The results of this analysis are consistent with existing research indicating that pregnancy duration is one of the strongest determinants of infant birth weight.
+Babies born closer to full term generally have additional time for fetal growth and development, resulting in higher birth weights.
+Maternal age also contributed positively to birth weight, although its effect was considerably smaller than pregnancy length.
+The positive relationship between prenatal visits and birth weight may reflect improved prenatal care, better monitoring during pregnancy, and earlier identification of complications.
+
+Similarly, mothers who gained an appropriate amount of weight during pregnancy tended to deliver heavier infants, suggesting that adequate maternal nutrition contributes to fetal growth.
+Despite these significant findings, the regression model explained approximately one-third of the total variation in birth weight. This indicates that birth weight is influenced by many additional biological, environmental, behavioral, and genetic factors that were not included in this analysis.
+
+Practical Implications
+
+The findings from this study have important implications for maternal and infant health.
+Healthcare professionals may use pregnancy length, maternal age, prenatal care, and pregnancy weight gain as indicators when monitoring pregnancies that may be at risk for low birth weight.
+Early prenatal care provides opportunities to educate expectant mothers regarding healthy nutrition, weight gain, smoking cessation, and routine medical monitoring.
+Although statistical models cannot perfectly predict birth outcomes, they provide useful tools for identifying pregnancies that may benefit from additional medical attention.
+
+Strengths of the Analysis
+
+Several strengths should be noted.
+The dataset contains 1,000 observations, providing adequate statistical power.
+The dataset contained no missing values, allowing all observations to be analyzed.
+Multiple predictors were evaluated simultaneously.
+Linear regression provides coefficients that are straightforward to interpret.
+The analysis included both exploratory graphics and predictive modeling, creating a comprehensive statistical investigation.
+
+Weaknesses of the Analysis
+
+Several limitations should also be acknowledged.
+Additional predictors could improve prediction accuracy.
+The model assumes linear relationships.
+Medical history was unavailable.
+Genetic influences were unavailable.
+Socioeconomic variables were unavailable.
+Nutritional information was unavailable.
+Smoking intensity was unavailable.
+The data represent births from one calendar year, limiting generalizability across time.
+Transition to Conclusion
+
+Overall, the findings indicate that maternal and pregnancy-related characteristics provide meaningful information for understanding infant birth weight. Pregnancy length emerged as the strongest predictor, while maternal age, prenatal visits, and pregnancy weight gain also contributed significantly to the prediction model. Although additional variables would likely improve predictive accuracy, the current model demonstrates the usefulness of linear regression for examining birth outcomes.
+
+Conclusion
+
+This project investigated factors associated with infant birth weight using the BIRTHS14 dataset, which contains information on 1,000 births recorded in the United States during 2014. The primary objective was to determine whether pregnancy length is associated with birth weight and whether maternal and pregnancy-related characteristics can be used to predict infant birth weight.
+Exploratory data analysis showed that birth weight is approximately normally distributed and that pregnancy length has a positive relationship with infant birth weight. The scatterplot demonstrated that babies born after longer pregnancies generally weighed more than those born prematurely. Summary statistics also showed that the average birth weight in the sample was approximately 7.20 pounds, with most infants weighing between 6.5 and 8.0 pounds.
+The multiple linear regression model demonstrated that pregnancy length, maternal age, prenatal visits, and pregnancy weight gain were all statistically significant predictors of birth weight. Among these variables, pregnancy length had the largest effect, indicating that each additional week of pregnancy was associated with an estimated increase of approximately 0.27 pounds in birth weight while holding the remaining predictors constant.
+The regression model explained approximately 32.5% of the variability in infant birth weight. Although this indicates that the selected predictors provide useful information, a substantial amount of variation remains unexplained, suggesting that additional biological, behavioral, and environmental factors also influence birth outcomes.
+
+Overall, the findings support both research hypotheses. Pregnancy length is positively associated with birth weight, and maternal and pregnancy-related characteristics significantly improve the prediction of infant birth weight. These results highlight the importance of prenatal care, healthy pregnancy weight gain, and full-term pregnancy in promoting healthy birth outcomes.
+
+Recommendations
+
+Based on the findings of this analysis, several recommendations can be made for future research.
+Include Additional Predictor Variables
+Future analyses should incorporate additional variables such as maternal smoking status, premature birth classification, baby's sex, marital status, father's age, maternal health conditions, nutrition, alcohol use, and socioeconomic status. Including these variables may improve the predictive ability of the model.
+Evaluate Alternative Modeling Techniques
+Although multiple linear regression performed well, future research could compare its performance with more advanced predictive methods such as:
+Decision Trees
+Random Forests
+Gradient Boosting
+Support Vector Machines
+These approaches may capture nonlinear relationships that linear regression cannot.
+
+Increase Sample Size
+
+Using a larger sample of birth records from multiple years would improve the generalizability of the findings and reduce sampling variability.
+Investigate Interaction Effects
+Future analyses could determine whether the effect of pregnancy length differs depending on maternal smoking status, maternal age, or prenatal care.
+Examine Clinical Outcomes
+
+Additional studies could investigate whether the same predictors influence other birth outcomes, including:
+Premature birth
+Low birth weight classification
+Neonatal intensive care admission
+Infant mortality
+
+Reflection
+
+This project provided valuable experience applying statistical methods to a real-world health dataset. The project involved importing data, checking data quality, performing exploratory data analysis, creating graphical visualizations, fitting predictive models, and interpreting statistical results.
+One important lesson learned is that statistical significance does not necessarily imply perfect prediction. Although several predictors were statistically significant, they explained only part of the variation in birth weight. This illustrates that birth outcomes are influenced by numerous biological and environmental factors that cannot always be captured within a single statistical model.
+Overall, this project demonstrates how statistical modeling can provide meaningful insight into maternal and infant health while also identifying opportunities for future research.
+
+References
+
+United States Department of Health and Human Services. Centers for Disease Control and Prevention. National Center for Health Statistics. (2016). Natality Detail File, 2014 United States. Inter-university Consortium for Political and Social Research.
